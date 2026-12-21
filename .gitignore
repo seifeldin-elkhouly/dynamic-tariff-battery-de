@@ -1,0 +1,30 @@
+# Personal AI workflow files (not part of the public project)
+CLAUDE.md
+workflows/
+outputs/
+notes/
+drafts/
+resources/
+templates/
+
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Virtual environment
+.venv/
+
+# Raw data (never commit)
+data/raw/
+
+# Secrets
+.env
+
+# Editor and tool settings
+.vscode/
+.claude/
+
+# Windows system files
+Thumbs.db
+desktop.ini
