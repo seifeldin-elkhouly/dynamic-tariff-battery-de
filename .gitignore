@@ -17,6 +17,7 @@ __pycache__/
 
 # Raw data (never commit)
 data/raw/
+data/processed/prices-*.csv
 
 # Secrets
 .env
