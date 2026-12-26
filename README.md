@@ -5,7 +5,6 @@ Home battery + PV savings on a dynamic vs. fixed tariff in Germany, using real d
 ## Get the data
 
 The price table is not stored in this repo. This command downloads it:
-
 `python src/get_data.py`
 
 ## Data credits
