@@ -18,6 +18,8 @@ RAW.mkdir(parents=True, exist_ok=True)          # create the folder if it is mis
 PROCESSED.mkdir(parents=True, exist_ok=True)
 
 SMARD_URL = "https://www.smard.de/app/chart_data/4169/DE-LU"   # 4169 = day-ahead price
+SUN_URL = "https://satellite-api.open-meteo.com/v1/archive"    # sunshine, from satellites
+AIR_URL = "https://archive-api.open-meteo.com/v1/archive"      # air temperature
 
 def download(url, file):
     """Download a file once. Next time, use the saved copy."""
@@ -48,6 +50,35 @@ def get_prices():
     return prices[(prices["time"] >= start) & (prices["time"] < end)]  # only 2025 
 
 
+def get_pv():
+    """Get the PV output for every hour of the year, in kWh."""
+    place = f"latitude={config.LATITUDE}&longitude={config.LONGITUDE}&timezone=GMT"
+    dates = f"start_date={config.PV_YEAR}-01-01&end_date={config.PV_YEAR}-12-31"
+    roof = f"tilt={config.PV_TILT_DEG}&azimuth={config.PV_AZIMUTH_DEG}"
+
+    sun_url = f"{SUN_URL}?{place}&{dates}&{roof}&hourly=global_tilted_irradiance&models={config.PV_SUN_DATA}"
+    air_url = f"{AIR_URL}?{place}&{dates}&hourly=temperature_2m"
+    sun_file = RAW / f"sun-{config.PV_YEAR}-tilt{config.PV_TILT_DEG}-azimuth{config.PV_AZIMUTH_DEG}.json"
+    air_file = RAW / f"air-{config.PV_YEAR}.json"
+    sun = download(sun_url, sun_file)["hourly"]
+    air = download(air_url, air_file)["hourly"]
+
+    pv = pd.DataFrame({
+        "time": sun["time"],
+        "sun_w_m2": sun["global_tilted_irradiance"],   # sunshine on the roof
+        "air_c": air["temperature_2m"],                # air temperature
+    })
+    pv["time"] = pd.to_datetime(pv["time"], utc=True) - pd.Timedelta(hours=1)   # end of hour -> start of hour
+    pv["time"] = pv["time"].dt.tz_convert(config.TIMEZONE)                      # German time
+
+    panel_c = pv["air_c"] + config.PV_HEAT_PER_SUN * pv["sun_w_m2"]   # 1. how warm is the panel?
+    heat = 1 - config.PV_LOSS_PER_DEGREE * (panel_c - 25)             # 2. warm panels make less power
+    losses = 1 - config.PV_LOSS_PERCENT / 100                         #    cables, inverter, dirt
+    pv["pv_kwh"] = config.PV_SIZE_KWP * pv["sun_w_m2"] / 1000 * heat * losses   # 3. power
+    pv["pv_kwh"] = pv["pv_kwh"].round(3)                              #    3 decimals are enough
+    return pv
+
+
 if __name__ == "__main__":
     prices = get_prices()
     prices.to_csv(PROCESSED / f"prices-{config.YEAR}.csv", index=False)
@@ -56,6 +87,12 @@ if __name__ == "__main__":
     print("Average price:", round(prices["price_eur_mwh"].mean(), 2), "EUR/MWh")
     print("Lowest price: ", prices["price_eur_mwh"].min(), "EUR/MWh")
     print("Highest price:", prices["price_eur_mwh"].max(), "EUR/MWh")
+    pv = get_pv()
+    pv.to_csv(PROCESSED / f"pv-{config.PV_YEAR}.csv", index=False)
+    print("PV hours:     ", len(pv))
+    print("PV missing:   ", pv["pv_kwh"].isna().sum())
+    print("PV per year:  ", round(pv["pv_kwh"].sum()), "kWh")
+    print("Best hour:    ", round(pv["pv_kwh"].max(), 1), "kWh")
 
 
             
