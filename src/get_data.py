@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 import requests
+from demandlib.bdew import H25
 
 ROOT = Path(__file__).resolve().parent.parent   # the project folder
 sys.path.append(str(ROOT))                      # so Python finds config.py
@@ -78,6 +79,18 @@ def get_pv():
     pv["pv_kwh"] = pv["pv_kwh"].round(3)                              #    3 decimals are enough
     return pv
 
+def get_load():
+    """Get the household use for every hour of the year, in kWh."""
+    start = pd.Timestamp(f"{config.YEAR}-01-01", tz=config.TIMEZONE)
+    end = pd.Timestamp(f"{config.YEAR + 1}-01-01", tz=config.TIMEZONE)
+    quarters = pd.date_range(start, end, freq="15min", inclusive="left")   # every 15 minutes of the year
+    holidays = [pd.Timestamp(day).date() for day in config.HOLIDAYS]       # text -> real dates
+
+    profile = H25(quarters, holidays=holidays)              # typical household, only the shape
+    hours = profile.resample("1h").mean()                   # 4 quarter-hours -> 1 hour
+    load = hours / hours.sum() * config.YEARLY_LOAD_KWH     # make the year add up to 3,800 kWh
+    return pd.DataFrame({"time": load.index, "load_kwh": load.values.round(4)})
+
 
 if __name__ == "__main__":
     prices = get_prices()
@@ -93,6 +106,10 @@ if __name__ == "__main__":
     print("PV missing:   ", pv["pv_kwh"].isna().sum())
     print("PV per year:  ", round(pv["pv_kwh"].sum()), "kWh")
     print("Best hour:    ", round(pv["pv_kwh"].max(), 1), "kWh")
-
-
-            
+    load = get_load()
+    load.to_csv(PROCESSED / f"load-{config.YEAR}.csv", index=False)
+    print("Load hours:   ", len(load))
+    print("Load missing: ", load["load_kwh"].isna().sum())
+    print("Load per year:", round(load["load_kwh"].sum()), "kWh")
+    print("Lowest hour:  ", round(load["load_kwh"].min(), 2), "kWh")
+    print("Highest hour: ", round(load["load_kwh"].max(), 2), "kWh")

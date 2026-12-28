@@ -10,6 +10,20 @@ LONGITUDE = 6.083
 # --- Household ---
 YEARLY_LOAD_KWH = 3800       # 4 people, house, no electric water heating (co2online, Stromspiegel)
 
+HOLIDAYS = [                 # NRW 2025: the family uses power like on a Sunday
+    "2025-01-01",            # New Year
+    "2025-04-18",            # Good Friday
+    "2025-04-21",            # Easter Monday
+    "2025-05-01",            # Labour Day
+    "2025-05-29",            # Ascension Day
+    "2025-06-09",            # Whit Monday
+    "2025-06-19",            # Corpus Christi
+    "2025-10-03",            # German Unity Day
+    "2025-11-01",            # All Saints' Day
+    "2025-12-25",            # Christmas Day
+    "2025-12-26",            # Second Christmas Day
+]
+
 # --- PV system ---
 PV_SIZE_KWP = 10             # most common size class is 10-11 kW (HTW Berlin 2025)
 PV_TILT_DEG = 35             # common gable roof angle
