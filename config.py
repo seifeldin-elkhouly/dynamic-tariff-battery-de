@@ -80,6 +80,11 @@ METER_PV_EUR = 50 + 50                 # smart meter + control box, §30 MsbG
 FEED_IN_CT = 7.94                      # start Feb-Jul 2025, up to 10 kWp
 NO_PAY_AT_NEGATIVE_PRICE = True        # §51 EEG, typical later year
 
+# --- Official numbers for 2025, only used to check our data ---
+OFFICIAL_AVERAGE_PRICE = 89.32         # EUR/MWh (Bundesnetzagentur, 5 Jan 2026)
+OFFICIAL_NEGATIVE_HOURS = 573          # hours with a price below 0 (Bundesnetzagentur, 5 Jan 2026)
+
+
 # --- Quick check: runs only when you start this file directly ---
 if __name__ == "__main__":
     print("Grid and tax parts:", round(GRID_AND_TAX_CT, 3), "ct/kWh net")
