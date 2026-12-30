@@ -18,6 +18,11 @@ In 2025, power was cheapest in June (6.4 ct/kWh on average) and most expensive i
 
 The number of hours with a market price below 0 fell to 69 in 2022, when power was very expensive, and rose to 573 in 2025. That is 6.5 % of the year. Homes still pay grid fees and taxes on top, so power is cheaper in these hours, but almost never free.
 
+### Price and solar power
+![Average market price by solar power in Germany in 2025](figures/price-by-solar.png)
+
+The more solar power Germany makes, the lower the market price. Below 10 GW, the average price was 10.6 ct/kWh. Above 40 GW, it was -0.5 ct/kWh, and the price was negative in 57 % of these hours. Solar power is not the only reason: wind and power use matter too.
+
 
 ## Get the data
 The price table is not stored in this repo. This command downloads it:

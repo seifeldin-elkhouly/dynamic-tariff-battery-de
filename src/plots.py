@@ -97,12 +97,32 @@ def negative_hours(table):
     ax.set_xticks(hours.index)
     save_chart(fig, "negative-hours.png")
 
+def price_by_solar(prices, solar):
+    """Chart 4: the average price for different amounts of solar power in Germany."""
+    both = prices.merge(solar, on="time")                           # one table: price and solar power
+    limits = [0, 10, 20, 30, 40, 60]                                # GW
+    names = ["0-10", "10-20", "20-30", "30-40", "over 40"]
+    group = pd.cut(both["solar_gw"], limits, labels=names, include_lowest=True)     
+    average = both["price_eur_mwh"].groupby(group, observed=True).mean() / 10       # EUR/MWh -> ct/kWh
+
+    fig, ax = start_chart(f"Average market price by solar power, {config.YEAR}", "Solar power in Germany (GW)", "ct per kWh")
+    ax.bar(names, average, width=0.2, color=BLUE)
+    ax.axhline(0, color=GREY, linewidth=1)                          
+    ax.text(0, average.iloc[0] + 0.2, f"{average.iloc[0]:.1f} ct", ha="center")                 # first bar
+    ax.text(4, average.iloc[-1] - 0.2, f"{average.iloc[-1]:.1f} ct", ha="center", va="top")     # last bar
+    ax.set_ylim(-2, average.max() + 2)
+    save_chart(fig, "price-by-solar.png")
+
+    sunny = both[both["solar_gw"] > 40]                            
+    share = (sunny["price_eur_mwh"] < 0).mean() * 100               # how many of them are below 0, in %
+    print("Hours over 40 GW:", len(sunny), "| negative price:", round(share), "%")
 
 if __name__ == "__main__":
     prices = read_table("prices")
     price_by_hour(prices)
     price_by_month(prices)
     negative_hours(pd.read_csv(PROCESSED / "negative-hours.csv"))
+    price_by_solar(prices, read_table("solar-germany"))
 
 
 
