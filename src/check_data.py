@@ -47,10 +47,12 @@ if __name__ == "__main__":
     prices = read_table("prices")
     pv = read_table("pv")
     load = read_table("load")
+    solar = read_table("solar-germany")
 
     check_hours("prices", prices)
     check_hours("pv", pv)
     check_hours("load", load)
+    check_hours("solar", solar)
 
     price = prices["price_eur_mwh"]
     night = pv["time"].dt.hour.isin([23, 0, 1, 2, 3])

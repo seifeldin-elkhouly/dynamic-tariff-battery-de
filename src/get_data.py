@@ -18,7 +18,7 @@ PROCESSED = ROOT / "data" / "processed"         # clean tables
 RAW.mkdir(parents=True, exist_ok=True)          # create the folder if it is missing
 PROCESSED.mkdir(parents=True, exist_ok=True)
 
-SMARD_URL = "https://www.smard.de/app/chart_data/4169/DE-LU"   # 4169 = day-ahead price
+SMARD_URL = "https://www.smard.de/app/chart_data"              # prices and solar power
 SUN_URL = "https://satellite-api.open-meteo.com/v1/archive"    # sunshine, from satellites
 AIR_URL = "https://archive-api.open-meteo.com/v1/archive"      # air temperature
 
@@ -31,24 +31,34 @@ def download(url, file):
         time.sleep(1)                                   # wait 1 second, be polite
     return json.loads(file.read_text(encoding="utf-8"))
 
-def get_prices(year):
-    """Get the day-ahead price for every hour of one year, in EUR/MWh."""
+def get_smard(name, number, region, year):
+    """Get one kind of SMARD data for every hour of one year."""
     start = pd.Timestamp(f"{year}-01-01", tz=config.TIMEZONE)
     end = pd.Timestamp(f"{year + 1}-01-01", tz=config.TIMEZONE)
-    weeks = download(f"{SMARD_URL}/index_hour.json", RAW / "smard-weeks.json")["timestamps"]
+    url = f"{SMARD_URL}/{number}/{region}"
+    weeks = download(f"{url}/index_hour.json", RAW / f"smard-weeks-{name}.json")["timestamps"]
 
     rows = []
     for week in weeks:
         monday = pd.Timestamp(week, unit="ms", tz="UTC").tz_convert(config.TIMEZONE)
         if start - pd.Timedelta(days=7) < monday < end:
-            url = f"{SMARD_URL}/4169_DE-LU_hour_{week}.json"
-            file = RAW / f"smard-prices-{monday:%Y-%m-%d}.json"
-            rows += download(url, file)["series"]
+            file = RAW / f"smard-{name}-{monday:%Y-%m-%d}.json"
+            rows += download(f"{url}/{number}_{region}_hour_{week}.json", file)["series"]
 
+    table = pd.DataFrame(rows, columns=["time", "value"])
+    table["time"] = pd.to_datetime(table["time"], unit="ms", utc=True).dt.tz_convert(config.TIMEZONE)  
+    return table[(table["time"] >= start) & (table["time"] < end)]                                      # only this year
 
-    prices = pd.DataFrame(rows, columns=["time", "price_eur_mwh"])  # table with two columns
-    prices["time"] = pd.to_datetime(prices["time"], unit="ms", utc=True).dt.tz_convert(config.TIMEZONE) # turns time into German time
-    return prices[(prices["time"] >= start) & (prices["time"] < end)]  # only 2025 
+def get_prices(year):
+    """Get the day-ahead price for every hour of one year, in EUR/MWh."""
+    table = get_smard("prices", 4169, "DE-LU", year)        # 4169 = day-ahead price
+    return table.rename(columns={"value": "price_eur_mwh"})
+
+def get_solar(year):
+    """Get the solar power of all of Germany for every hour of one year, in GW."""
+    table = get_smard("solar", 4068, "DE", year)            # 4068 = solar power
+    table["value"] = (table["value"] / 1000).round(3)       # MWh in one hour -> GW
+    return table.rename(columns={"value": "solar_gw"})
 
 def get_negative_hours():
     """Count the hours with a price below 0 for each year."""
@@ -126,3 +136,9 @@ if __name__ == "__main__":
     print("Highest hour: ", round(load["load_kwh"].max(), 2), "kWh")
     negative = get_negative_hours()
     negative.to_csv(PROCESSED / "negative-hours.csv", index=False)
+    solar = get_solar(config.YEAR)
+    solar.to_csv(PROCESSED / f"solar-germany-{config.YEAR}.csv", index=False)
+    print("Solar hours:  ", len(solar))
+    print("Solar missing:", solar["solar_gw"].isna().sum())
+    print("Solar per year:", round(solar["solar_gw"].sum() / 1000, 1), "TWh")
+    print("Highest solar:", round(solar["solar_gw"].max(), 1), "GW") 
