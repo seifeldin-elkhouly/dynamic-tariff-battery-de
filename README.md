@@ -1,6 +1,13 @@
 # dynamic-tariff-battery-de
 Home battery + PV savings on a dynamic vs. fixed tariff in Germany, using real day-ahead prices
 
+## Market analysis
+
+### Price by hour of the day
+
+![Average market price by hour of the day in 2025](figures/price-by-hour.png)
+
+In 2025, power was cheapest at 13:00 (4.6 ct/kWh on average) and most expensive at 19:00 (13.6 ct/kWh). At midday, solar panels produce a lot of cheap power. In the evening there is little or no sun, so more expensive power plants have to run. A battery can use this difference: charge at midday and use the power in the evening.
 
 ## Get the data
 The price table is not stored in this repo. This command downloads it:
@@ -12,8 +19,5 @@ The price table is not stored in this repo. This command downloads it:
 - Satellite data (SARAH-3): copyright (2025) EUMETSAT, from the Satellite Application Facility on Climate Monitoring (CM SAF), [DOI 10.5676/EUM_SAF_CM/SARAH/V003](https://doi.org/10.5676/EUM_SAF_CM/SARAH/V003).
 - Household load: BDEW standard load profile H25, through [demandlib](https://github.com/oemof/demandlib) by the oemof developer group (MIT licence). Changes: averaged to hours and scaled to 3,800 kWh per year.
 
-## Market analysis
 
-### Price by hour of the day
-![Average market price by hour of the day in 2025](figures/price-by-hour.png)
-In 2025, power was cheapest at 13:00 (4.6 ct/kWh on average) and most expensive at 19:00 (13.6 ct/kWh). At midday, solar panels produce a lot of cheap power. In the evening there is little or no sun, so more expensive power plants have to run. A battery can use this difference: charge at midday and use the power in the evening.
+

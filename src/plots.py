@@ -16,6 +16,8 @@ FIGURES.mkdir(exist_ok=True)
 BLUE = "#257de0"                                # Data
 GREY = "#666666"                                # Extra lines and notes
 
+MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
 def start_chart(title, x_label, y_label):
     """Start an empty chart with a title and names for both axes."""
     fig, ax = plt.subplots(figsize=(8, 4.5))
@@ -34,6 +36,8 @@ def save_chart(fig, name):
     fig.savefig(FIGURES / name, dpi=150)
     plt.close(fig)
     print("Saved:", name)
+
+
 
 def price_by_hour(prices):
     """Chart 1: the average price for each hour of the day."""
@@ -56,9 +60,32 @@ def price_by_hour(prices):
     ax.set_xticks(range(0, 24, 3), [f"{h}:00" for h in range(0, 24, 3)])
     save_chart(fig, "price-by-hour.png")
 
+
+
+def price_by_month(prices):
+    """Chart 2: the average price for each month."""
+    month = prices["time"].dt.month                                 
+    average = prices["price_eur_mwh"].groupby(month).mean() / 10    # EUR/MWh -> ct/kWh
+    all_year = prices["price_eur_mwh"].mean() / 10                  # average of the whole year
+
+    fig, ax = start_chart(f"Average market price by month, {config.YEAR}", "Month", "ct per kWh")
+    ax.bar(average.index, average, width=0.4, color=BLUE)
+    ax.axhline(all_year, color=GREY, linewidth=1.5, linestyle="--")
+    ax.text(5.5, all_year + 0.2, f"Average {all_year:.1f} ct", color=GREY, ha="center")
+
+    low = average.idxmin()                                          # the cheapest month
+    high = average.idxmax()                                         # the most expensive month
+    for m in [low, high]:
+        ax.text(m, average[m] + 0.2, f"{average[m]:.1f} ct", ha="center")
+
+    ax.set_ylim(0, average.max() + 2)
+    ax.set_xticks(range(1, 13), MONTHS)
+    save_chart(fig, "price-by-month.png")
+
 if __name__ == "__main__":
     prices = read_table("prices")
     price_by_hour(prices)
+    price_by_month(prices)
 
 
 
