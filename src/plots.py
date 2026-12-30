@@ -4,11 +4,12 @@ import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent   
 sys.path.append(str(ROOT))                      
 import config
-from check_data import read_table               
+from check_data import PROCESSED, read_table              
 
 FIGURES = ROOT / "figures"                     
 FIGURES.mkdir(exist_ok=True)
@@ -82,10 +83,26 @@ def price_by_month(prices):
     ax.set_xticks(range(1, 13), MONTHS)
     save_chart(fig, "price-by-month.png")
 
+def negative_hours(table):
+    """Chart 3: the hours with a price below 0 for each year."""
+    hours = table.set_index("year")["negative_hours"]               
+
+    fig, ax = start_chart("Hours with a negative market price", "Year", "Hours per year")
+    ax.bar(hours.index, hours, width=0.25, color=BLUE)
+
+    for year in [hours.idxmin(), hours.idxmax()]:                   
+        ax.text(year, hours[year] + 4, f"{hours[year]} hours", ha="center")
+
+    ax.set_ylim(0, hours.max() + 60)
+    ax.set_xticks(hours.index)
+    save_chart(fig, "negative-hours.png")
+
+
 if __name__ == "__main__":
     prices = read_table("prices")
     price_by_hour(prices)
     price_by_month(prices)
+    negative_hours(pd.read_csv(PROCESSED / "negative-hours.csv"))
 
 
 
