@@ -31,10 +31,10 @@ def download(url, file):
         time.sleep(1)                                   # wait 1 second, be polite
     return json.loads(file.read_text(encoding="utf-8"))
 
-def get_prices():
-    """Get the day-ahead price for every hour of the year, in EUR/MWh."""
-    start = pd.Timestamp(f"{config.YEAR}-01-01", tz=config.TIMEZONE)
-    end = pd.Timestamp(f"{config.YEAR + 1}-01-01", tz=config.TIMEZONE)
+def get_prices(year):
+    """Get the day-ahead price for every hour of one year, in EUR/MWh."""
+    start = pd.Timestamp(f"{year}-01-01", tz=config.TIMEZONE)
+    end = pd.Timestamp(f"{year + 1}-01-01", tz=config.TIMEZONE)
     weeks = download(f"{SMARD_URL}/index_hour.json", RAW / "smard-weeks.json")["timestamps"]
 
     rows = []
@@ -49,6 +49,17 @@ def get_prices():
     prices = pd.DataFrame(rows, columns=["time", "price_eur_mwh"])  # table with two columns
     prices["time"] = pd.to_datetime(prices["time"], unit="ms", utc=True).dt.tz_convert(config.TIMEZONE) # turns time into German time
     return prices[(prices["time"] >= start) & (prices["time"] < end)]  # only 2025 
+
+def get_negative_hours():
+    """Count the hours with a price below 0 for each year."""
+    rows = []
+    for year in range(config.FIRST_YEAR, config.YEAR + 1):     
+        prices = get_prices(year)
+        negative = (prices["price_eur_mwh"] < 0).sum()          # how many prices are below 0?
+        missing = prices["price_eur_mwh"].isna().sum()          
+        print(year, "| hours:", len(prices), "| missing:", missing, "| negative:", negative)
+        rows.append([year, negative])
+    return pd.DataFrame(rows, columns=["year", "negative_hours"])
 
 
 def get_pv():
@@ -93,7 +104,7 @@ def get_load():
 
 
 if __name__ == "__main__":
-    prices = get_prices()
+    prices = get_prices(config.YEAR)
     prices.to_csv(PROCESSED / f"prices-{config.YEAR}.csv", index=False)
     print("Hours:        ", len(prices))
     print("Missing:      ", prices["price_eur_mwh"].isna().sum())
@@ -113,3 +124,5 @@ if __name__ == "__main__":
     print("Load per year:", round(load["load_kwh"].sum()), "kWh")
     print("Lowest hour:  ", round(load["load_kwh"].min(), 2), "kWh")
     print("Highest hour: ", round(load["load_kwh"].max(), 2), "kWh")
+    negative = get_negative_hours()
+    negative.to_csv(PROCESSED / "negative-hours.csv", index=False)

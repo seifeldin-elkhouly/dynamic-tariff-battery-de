@@ -3,6 +3,7 @@
 # --- Year and location ---
 YEAR = 2025                  # price year
 PV_YEAR = 2025               # sunshine year, same as the prices
+FIRST_YEAR = 2019            # first full year of the German-Luxembourg price zone
 TIMEZONE = "Europe/Berlin"
 LATITUDE = 50.776            # Aachen centre
 LONGITUDE = 6.083
