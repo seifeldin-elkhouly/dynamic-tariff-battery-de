@@ -9,6 +9,12 @@ Home battery + PV savings on a dynamic vs. fixed tariff in Germany, using real d
 
 In 2025, power was cheapest at 13:00 (4.6 ct/kWh on average) and most expensive at 19:00 (13.6 ct/kWh). At midday, solar panels produce a lot of cheap power. In the evening there is little or no sun, so more expensive power plants have to run. A battery can use this difference: charge at midday and use the power in the evening.
 
+### Price by month
+
+![Average market price by month in 2025](figures/price-by-month.png)
+
+In 2025, power was cheapest in June (6.4 ct/kWh on average) and most expensive in February (12.9 ct/kWh). In summer there is more solar power, and people use less. In winter the days are short and people use more, so more expensive power plants have to run. Wind matters too: February had more sun than January, but much less wind (SMARD data).
+
 ## Get the data
 The price table is not stored in this repo. This command downloads it:
 `python src/get_data.py`
