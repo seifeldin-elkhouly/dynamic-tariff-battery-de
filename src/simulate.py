@@ -21,14 +21,24 @@ def no_battery(table, solar):
     result["sell_kwh"] = (-rest).clip(lower=0)                  # below 0: too much solar power, sell it
     return result
 
-def with_battery(table):
+def find_wait_hours(table):
+    """Find the hours when the battery should wait, because a negative price comes later that day."""
+    negative = table["market_ct"] < 0
+    day = table["time"].dt.date
+    last = table["time"].where(negative).groupby(day).transform("max")      # last negative hour of each day
+    return ~negative & (table["time"] < last)                               # not negative now, but later today
+
+def with_battery(table, smart=False):
     """Store extra solar power and use it later in the home."""
     result = no_battery(table, solar=True)                      # start with the home without a battery
     level = 0                                                   # the battery is empty on 1 January
     rows = []
-    for buy, sell in zip(result["buy_kwh"], result["sell_kwh"]):
+    wait = find_wait_hours(table) if smart else [False] * len(table)        # the simple battery never waits
+    for buy, sell, wait_now in zip(result["buy_kwh"], result["sell_kwh"], wait):
         space = (config.BATTERY_KWH - level) / config.BATTERY_EFFICIENCY    # how much it can still take
         charge = min(sell, config.BATTERY_KW, space)                        # extra solar power goes in
+        if wait_now:
+            charge = 0                                                      # sell now, charge later
         use = min(buy, config.BATTERY_KW, level)                            # the home takes power out
         level = level + charge * config.BATTERY_EFFICIENCY - use            # 10 % is lost when charging
         rows.append([charge, use, level])
@@ -72,3 +82,9 @@ if __name__ == "__main__":
     print("C fixed, battery:   ", round(yearly_cost(c, "fixed_ct", solar=True, battery=True), 2), "EUR")
     print("Battery home buys:", round(c["buy_kwh"].sum()), "kWh | sells:", round(c["sell_kwh"].sum()), "kWh")
     print("Battery: charged", round(c["charge_kwh"].sum()), "kWh | used", round(c["use_kwh"].sum()), "kWh")
+    d = with_battery(table, smart=True)
+    check_battery("D", d)
+    print("D dynamic, smart battery:   ", round(yearly_cost(d, "dynamic_ct", solar=True, battery=True), 2), "EUR")
+    print("  dynamic, simple battery:  ", round(yearly_cost(c, "dynamic_ct", solar=True, battery=True), 2), "EUR")
+    print("  fixed, smart battery:     ", round(yearly_cost(d, "fixed_ct", solar=True, battery=True), 2), "EUR")
+    print("Smart battery buys:", round(d["buy_kwh"].sum()), "kWh | sells:", round(d["sell_kwh"].sum()), "kWh")
