@@ -2,12 +2,13 @@
 
 import sys
 from pathlib import Path
+import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent   
 sys.path.append(str(ROOT))                      
 import config
 
-from check_data import check                    # shows OK or ERROR
+from check_data import PROCESSED, check        
 from prepare import get_table                   
 
 def no_battery(table, solar):
@@ -72,19 +73,31 @@ if __name__ == "__main__":
     table = get_table()
     a = no_battery(table, solar=False)
     b = no_battery(table, solar=True)
-
-    print("A fixed, no solar:  ", round(yearly_cost(a, "fixed_ct", solar=False), 2), "EUR")
-    print("B fixed, solar:     ", round(yearly_cost(b, "fixed_ct", solar=True), 2), "EUR")
-    print("F dynamic, solar:   ", round(yearly_cost(b, "dynamic_ct", solar=True), 2), "EUR")
-    print("Solar home buys:", round(b["buy_kwh"].sum()), "kWh | sells:", round(b["sell_kwh"].sum()), "kWh")
     c = with_battery(table)
-    check_battery("C", c)
-    print("C fixed, battery:   ", round(yearly_cost(c, "fixed_ct", solar=True, battery=True), 2), "EUR")
-    print("Battery home buys:", round(c["buy_kwh"].sum()), "kWh | sells:", round(c["sell_kwh"].sum()), "kWh")
-    print("Battery: charged", round(c["charge_kwh"].sum()), "kWh | used", round(c["use_kwh"].sum()), "kWh")
     d = with_battery(table, smart=True)
+    check_battery("C", c)
     check_battery("D", d)
-    print("D dynamic, smart battery:   ", round(yearly_cost(d, "dynamic_ct", solar=True, battery=True), 2), "EUR")
-    print("  dynamic, simple battery:  ", round(yearly_cost(c, "dynamic_ct", solar=True, battery=True), 2), "EUR")
-    print("  fixed, smart battery:     ", round(yearly_cost(d, "fixed_ct", solar=True, battery=True), 2), "EUR")
-    print("Smart battery buys:", round(d["buy_kwh"].sum()), "kWh | sells:", round(d["sell_kwh"].sum()), "kWh")
+    cases = [                                   # name, tariff, solar, battery, hours
+        ["A", "fixed", False, False, a],
+        ["B", "fixed", True, False, b],
+        ["C", "fixed", True, True, c],
+        ["D", "dynamic", True, True, d],
+        ["F", "dynamic", True, False, b],
+    ]
+    rows = []
+    for name, tariff, solar, battery, hours in cases:
+        cost = yearly_cost(hours, f"{tariff}_ct", solar, battery)
+        rows.append([name, tariff, solar, battery, round(cost, 2), round(hours["buy_kwh"].sum()), round(hours["sell_kwh"].sum())])
+
+    results = pd.DataFrame(rows, columns=["case", "tariff", "solar", "battery", "cost_eur", "buy_kwh", "sell_kwh"])
+    results.to_csv(PROCESSED / "results-summary.csv", index=False)
+    print()
+    print(results.to_string(index=False)) 
+    cost = results.set_index("case")["cost_eur"]
+    print()
+    print("Battery saves on the fixed tariff:  ", round(cost["B"] - cost["C"], 2), "EUR per year")
+    print("Battery saves on the dynamic tariff:", round(cost["F"] - cost["D"], 2), "EUR per year")
+
+    print()
+    print("Fair test, fixed tariff with the smart battery:    ", round(yearly_cost(d, "fixed_ct", True, True), 2), "EUR")
+    print("Fair test, dynamic tariff with the simple battery: ", round(yearly_cost(c, "dynamic_ct", True, True), 2), "EUR")

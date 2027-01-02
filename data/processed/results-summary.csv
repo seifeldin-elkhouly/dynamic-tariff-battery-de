@@ -1,0 +1,6 @@
+case,tariff,solar,battery,cost_eur,buy_kwh,sell_kwh
+A,fixed,False,False,1598.69,3800,0
+B,fixed,True,False,410.42,1972,9593
+C,fixed,True,True,-173.38,314,7751
+D,dynamic,True,True,-207.67,314,7751
+F,dynamic,True,False,374.63,1972,9593
